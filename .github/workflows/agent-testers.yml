@@ -521,6 +521,14 @@ jobs:
           GH_TOKEN: ${{ secrets.SOURCE_REPO_TOKEN || github.token }}
         run: bash scripts/bug_report.sh
 
+      # un-testers: a web_url on localhost means "start source_repo on this runner first"
+      - name: Start the app on this runner
+        if: startsWith(inputs.web_url, 'http://localhost')
+        env:
+          SOURCE_REPO: ${{ inputs.source_repo }}
+          REF: ${{ inputs.ref }}
+        run: bash scripts/web/local_app.sh
+
       # Hosts of block_hosts are blocked inside the browser (scripts/web/browser.py):
       # the tester is told where a link to one of them would have gone.
       - name: Browser + agent

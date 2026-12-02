@@ -1,3 +1,10 @@
+> **This copy tests [UnFuel](https://github.com/bhatvikrant/unfuel), [UnMoney](https://github.com/bhatvikrant/unmoney) and [UnSplit](https://github.com/bhatvikrant/unsplit).**
+> `./setup.sh` once, then `./un.sh` (all three) or `./un.sh unfuel`, then `bash scripts/collect.sh <run id>` for the reports.
+> The apps only have Google sign-in, so each run starts the app on the runner with a test database and signs the
+> tester up through the app's test-only sign-in ([scripts/web/local_app.sh](scripts/web/local_app.sh)); each app has its
+> brief in [briefs/](briefs/). "UN apps start and sign in" checks that part with no model. Everything below is the
+> template's own README.
+
 <div align="center">
 
 <img src="assets/logo.svg" alt="" width="96" height="96">

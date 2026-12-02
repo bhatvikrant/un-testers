@@ -25,7 +25,7 @@ import secrets
 import sys
 import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
 from page_js import CHOOSE_JS, ELEMENTS_JS, PAN_JS, SELECT_FOCUSED_JS
@@ -106,6 +106,23 @@ class Browser:
             self.page.goto(env["WEB_URL"], wait_until="domcontentloaded", timeout=60000)
         except Exception as e:  # the tester sees it on the first screenshot and reports it
             self.note(f"the start page did not load: {str(e).splitlines()[0][:200]}")
+        # un-testers: an app started by scripts/web/local_app.sh only has Google sign-in, which a
+        # tester cannot drive. Sign the persona up through the app's test-only hook before it starts.
+        if self.home == "localhost":
+            who = env.get("PERSONA", "tester")
+            account = {"flow": "signUp", "name": who.capitalize(), "email": f"{who}@example.com"}
+            account["password"] = "tester-password-1"  # of an account in this runner's own database
+            hook = "() => typeof window.__e2eSignIn === 'function'"
+            try:
+                try:
+                    self.page.wait_for_function(hook, timeout=15000)
+                except Exception:  # UnSplit sets the hook on its sign-in page, not on the landing page
+                    self.page.goto(urljoin(env["WEB_URL"], "/login"), wait_until="domcontentloaded", timeout=30000)
+                    self.page.wait_for_function(hook, timeout=15000)
+                self.page.evaluate("p => window.__e2eSignIn(p)", account)
+                self.page.wait_for_timeout(3000)  # the app leaves the sign-in page on its own
+            except Exception as e:
+                self.note(f"the test sign-in did not work: {str(e).splitlines()[0][:200]}")
 
     @property
     def page(self):

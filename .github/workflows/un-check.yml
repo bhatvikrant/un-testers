@@ -1,0 +1,52 @@
+# un-testers: checks, with no model and no secret, that each UN app starts on a runner and that the
+# testers' browser gets signed in (scripts/web/local_app.sh, scripts/web/browser.py).
+name: UN apps start and sign in
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: unfuel, unmoney or unsplit (empty = all three)
+        default: ""
+      ref:
+        description: Branch or tag of the app (empty = its default branch)
+        default: ""
+  push:
+    branches: [main]
+    paths: [scripts/web/local_app.sh, scripts/web/browser.py, .github/workflows/un-check.yml]
+permissions:
+  contents: read
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(inputs.app && format('["{0}"]', inputs.app) || '["unfuel","unmoney","unsplit"]') }}
+    env:
+      WEB_URL: http://localhost:5173
+      PERSONA: check
+      WEB_DEVICE: Pixel 7
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: |
+          python3 -m pip install -q playwright==1.58.0 pillow
+          python3 -m playwright install --with-deps chromium > /dev/null
+      - name: Start the app on this runner
+        env:
+          SOURCE_REPO: bhatvikrant/${{ matrix.app }}
+          REF: ${{ inputs.ref }}
+        run: bash scripts/web/local_app.sh
+      # The apps are public and the database is this runner's own, so the screen can be printed
+      - name: The browser is signed in
+        run: |
+          python3 scripts/web/browser.py serve > browser.log 2>&1 &
+          for _ in $(seq 1 90); do python3 scripts/web/browser.py ping > /dev/null 2>&1 && break; sleep 1; done
+          python3 scripts/web/screen.py results/check 01 | tee screen.txt
+          if grep -qi 'google\|sign-in did not work' screen.txt; then
+            cat browser.log; echo "::error::${{ matrix.app }}: the tester is not signed in"; exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "screen-${{ matrix.app }}", path: results/check/, retention-days: 3 }
