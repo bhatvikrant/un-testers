@@ -17,7 +17,7 @@ permissions:
   contents: read
 jobs:
   start:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # as the web job of agent-testers.yml
     timeout-minutes: 20
     strategy:
       fail-fast: false
